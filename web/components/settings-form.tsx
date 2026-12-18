@@ -166,7 +166,10 @@ export function SettingsForm(p: Props) {
           rest_between_exercises_seconds: numOrUndef(restEx) ?? 120,
         },
       };
-      if (githubPat.trim()) (body as Record<string, unknown>).github_pat = githubPat.trim();
+      const pat = githubPat.trim();
+      // Only a real GitHub token is saved: a browser can autofill this password-type field
+      // with the dashboard password, which would silently replace the token.
+      if (pat && /^(ghp_|github_pat_)/.test(pat)) (body as Record<string, unknown>).github_pat = pat;
       const res = await fetch(withBasePath("/api/settings"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -190,7 +193,7 @@ export function SettingsForm(p: Props) {
     <form onSubmit={submit} className="space-y-6">
       {!p.serverSchedule && <div className={cardCls}>
         <label className={labelCls} htmlFor="github_pat">GitHub token (auto-sync on your fork)</label>
-        <input id="github_pat" type="password" autoComplete="off" value={githubPat} onChange={(e) => setGithubPat(e.target.value)}
+        <input id="github_pat" name="github_token_not_a_login" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={githubPat} onChange={(e) => setGithubPat(e.target.value)}
           placeholder={p.githubTokenSet ? "•••• saved — enter a new one to replace it" : "ghp_… (repo + workflow scope)"} className={controlCls} />
         <p className="mt-0.5 text-xs text-text-muted">Stored in your database, same row the Python dashboard uses. Needed to enable auto-sync on Vercel.</p>
       </div>}
